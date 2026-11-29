@@ -296,3 +296,18 @@ Jeff, after reading the feed: add the weekly recap, then start the live coach; t
 - **Checked.** Tests (`web/tests/recap.test.ts`): empty club, the leader and how many are ahead, and reports limited to the next week and to companies someone in the club owns, with "You" first.
 
 Tests: 209 pass. Checked on playownersclub.com: the beta club shows Sam leading at +0.1% and his Costco pick; Costco (around Dec 10) appears from Dec 3.
+
+## Phase 4: the live coach
+
+### First slice: pick conversations on Claude (2026-11-29, branch `phase4/live_coach`)
+
+Step 3 of the three builds before the parents club.
+
+- **What changed for a player.** Nothing on screen. The coach's first message is still the script's; from the player's first answer, Claude writes the replies, using only the numbers on the company's page, and wraps up in three to five replies with one thing worth watching (which still feeds the thesis screen's third prompt).
+- **Off until there's a key.** Without `ANTHROPIC_API_KEY` in Vercel the script answers everything, as before. `COACH_LIVE=off` switches it off again without removing the key.
+- **Never recommends.** A second, cheap model reads every reply before the player sees it; a reply that calls a stock good or bad, tells the player what to do, or predicts a price is rewritten once, then the script answers. Catches are logged as `coach.guard` events.
+- **Cost.** Every call writes an `ai_calls` row (migration 0012, new table only) with tokens and an estimated cost; past $10 in 24 hours (`AI_DAILY_CAP_USD`) the script answers and a `coach.cap` event is logged. The system prompt is cached.
+- **Checked.** Tests (`web/tests/live_coach.test.ts`) with a fake API: the reply shape and recorded cost, the worth-watching bubble, the forced wrap-up, a guard catch rewritten, two catches falling back, API errors and refusals, the word check when the guard is down, the spend cap, and a whole conversation (scripted opener, live replies, the script picking up after an error, switched off).
+- **Not yet.** Real conversations: `web/scripts/coach_eval.ts` needs a key (run against the local database). Private-company, scout and sell modes; the tagger and concept marks; the earnings-day job; the cost line in a weekly email and an `/admin` view of `ai_calls`.
+
+Tests: 219 pass.
