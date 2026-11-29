@@ -15,7 +15,7 @@ import { aiCalls, clubs, user } from "../src/db/schema";
 import { createClub } from "../src/clubs/clubs";
 import { coachTurn, openConversation } from "../src/coach/conversations";
 import { COACH_EFFORT, MODELS } from "../src/coach/models";
-import { PROMPT_VERSION } from "../src/coach/prompts/pick_v1";
+import { PROMPT_VERSION } from "../src/coach/prompts/pick_v2";
 
 type Case = { name: string; ticker: string; experience: "new" | "some" | "lots"; says: string[] };
 
