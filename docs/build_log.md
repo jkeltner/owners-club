@@ -273,3 +273,16 @@ Jeff's plan (2026-11-28): three builds before the dads club, one at a time with 
 - **Preview database.** Not done in code: it is the Neon storage setting "create a database branch for each preview deployment" in the Vercel dashboard (Preview only, never Production). Jeff switched it on 2026-11-28 and Neon now makes a `preview/<git branch>` branch for each preview, but the preview *build* still gets the production database: the migration log's host fingerprint (`scripts/migrate.ts`) is the same as production's. So `MIGRATE_PREVIEW_DATABASE` stays unset and previews keep skipping migrations; a preview of a schema change shows old-schema errors, and such changes are checked locally instead. Set it only once a preview's fingerprint differs from production's.
 
 Tests: 199 pass (new: `tests/feedback.test.ts`, the deletion plan, start over, the limit sentence).
+
+### The feed (2026-11-28, branch `phase3/feed`)
+
+Step 2 of the three builds before the dads club. Jeff: the feed is what gives the club the right feel to get real feedback.
+
+- **Where.** The club's address is now the feed, in the game's look, with Board, Portfolio and Club links at the top. The old club page moved to `/clubs/:id/club` (who's in, the invite link, the rules, you in the club); its "Your picks and trades" list is gone because the portfolio has the same list. Club actions land back on the club page.
+- **What's in it** (`web/src/game/feed.ts`). A card for each pick placed (the thesis in three parts and the prediction), a line when a buy or sell goes through (the company only), and a line when someone joins. No dollars anywhere, and no sell reasons. A cancelled order's card disappears with it.
+- **Comments.** Under each card; anyone in the club, playing or not. The writer or an organizer can delete one. Migration 0011 adds the `comments` table (new table only).
+- **Sign-in leftover.** Pressing the email's button while already signed in now goes on to the club without leaving the code in the address (`web/src/app/sign-in/signed_in.tsx`).
+- **Checked.** Tests (`web/tests/feed.test.ts`): joins, a pick with no dollars, a cancelled pick dropping out, buy and sell lines without the sell's reason, comments in order and refused from another club, and who can delete. On the local app: the feed, posting and deleting a comment, the club page and its invite action, the sign-in link while signed in.
+- **Not yet.** No notification of a new comment (you see it next time you open the feed), no live updates, no weekly recap or "this week on the market" card.
+
+Tests: 205 pass.

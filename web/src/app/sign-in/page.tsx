@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { googleEnabled } from "@/lib/auth_options";
 import { emailEnabled } from "@/lib/email";
 import { getSession, safeNext } from "@/lib/session";
 import { EmailCodeForm } from "./email_code_form";
 import { GoogleButton } from "./google_button";
+import { SignedIn } from "./signed_in";
 
 // Sign-in is Google or a one-time code by email: no passwords. A new person
 // and a returning one use the same page; the Agree click comes right after.
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
   const to = safeNext(next, "/clubs");
-  if (await getSession()) redirect(to);
+  if (await getSession()) return <SignedIn to={to} />;
   return (
     <main className="status">
       <h1>Sign in</h1>

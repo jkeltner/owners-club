@@ -452,3 +452,26 @@
 .game .player-head { display: flex; align-items: center; gap: 12px; }
 .game .player-head h1 { margin: 0; }
 .game .dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 4px; }
+
+/* The club feed (the club's home): the prototype's thesis cards and comments. */
+.game .feed-top { display: flex; justify-content: space-between; font-size: 15px; margin: 4px 0 8px; }
+.game .feed-top a { color: var(--ink-2); text-decoration: none; }
+.game .feed-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
+.game .feed-nav a { background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; }
+.game .feed-line { display: flex; gap: 10px; align-items: center; margin: 14px 4px; font-size: 15px; color: var(--ink-2); }
+.game .feed-line small { color: var(--ink-2); opacity: .8; white-space: nowrap; }
+.game .nudge { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+.game .thesis-card { scroll-margin-top: 16px; }
+.game .thesis-card.mine { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-2); }
+.game .thesis-card .anchor { display: block; position: relative; top: -16px; }
+.game .thesis-head { display: flex; flex-direction: column; }
+.game .thesis-head small { color: var(--ink-2); }
+.game .thesis-parts { margin: 12px 0 10px; padding-left: 22px; font-size: 16px; font-weight: 500; }
+.game .thesis-parts li { margin: 4px 0; }
+.game .comments { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; font-size: 14px; }
+.game .comment { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.game .comment p { margin: 4px 0; overflow-wrap: anywhere; }
+.game .comment-delete { border: 0; background: transparent; color: var(--ink-2); font-size: 12px; padding: 2px 0; text-decoration: underline; }
+.game .comment-compose { margin-top: 10px; }
+.game .comment-compose input { padding: 9px 14px; font-size: 14px; }
+.game .comment-compose .send { width: 36px; height: 36px; font-size: 16px; }

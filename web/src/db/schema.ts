@@ -441,6 +441,25 @@ export const theses = pgTable(
   (t) => [index("theses_membership_idx").on(t.membershipId, t.ticker), index("theses_order_idx").on(t.orderId)],
 );
 
+// A clubmate's comment on a thesis in the feed. Comments hang on the thesis, so
+// the talk is about the reasoning (docs/concept.md, "Shared theses"). Anyone in
+// the club can comment; the writer or an organizer can delete one.
+export const comments = pgTable(
+  "comments",
+  {
+    id: id(),
+    thesisId: text("thesis_id")
+      .notNull()
+      .references(() => theses.id, { onDelete: "cascade" }),
+    membershipId: text("membership_id")
+      .notNull()
+      .references(() => memberships.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("comments_thesis_idx").on(t.thesisId, t.createdAt)],
+);
+
 export type CoachMode = "pick" | "private" | "sell" | "debrief" | "explain" | "lesson" | "scout";
 // What the coach last offered, so a refresh shows the same tap replies.
 export type CoachState = { chips?: string[]; tickers?: string[] };

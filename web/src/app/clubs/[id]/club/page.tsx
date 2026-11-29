@@ -1,18 +1,15 @@
-// The club's page: your picks, who's in it, the invite link and the rules.
-// The feed lands here in a later phase.
+// The club page: who's in it, the invite link, the rules and you in it. The
+// club's home (/clubs/:id) is the feed; your trades are on the portfolio.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canManageClub } from "@/clubs/access";
 import { INVITE_DAYS, liveInvites, membershipIn, roster } from "@/clubs/clubs";
 import { clubIsOpen } from "@/game/ledger";
-import { ordersOf } from "@/game/picks";
 import { baseURL } from "@/lib/auth_options";
-import { usd } from "@/lib/format";
-import { displayName } from "@/market/names";
 import { requireUser } from "@/lib/session";
-import { AvatarPicker } from "../../components/pickers";
-import { SettingsFields } from "../../components/settings_fields";
-import { leave, newInvite, promote, remove, saveProfile, saveSettings, turnOffInvite } from "../actions";
+import { AvatarPicker } from "../../../components/pickers";
+import { SettingsFields } from "../../../components/settings_fields";
+import { leave, newInvite, promote, remove, saveProfile, saveSettings, turnOffInvite } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +19,12 @@ const pct = (n: number) => `${Math.round(n * 10000) / 100}%`;
 export default async function ClubPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string }> }) {
   const { id } = await params;
   const { problem } = await searchParams;
-  const me = await requireUser(`/clubs/${id}`);
+  const me = await requireUser(`/clubs/${id}/club`);
   const mine = await membershipIn(me.id, id);
   if (!mine) notFound(); // not your club: it doesn't exist as far as you can tell
   const { club, membership } = mine;
   const organizer = canManageClub(membership);
-  const [members, invites, picks] = await Promise.all([roster(club.id), organizer ? liveInvites(club.id) : [], membership.plays ? ordersOf(membership.id) : []]);
+  const [members, invites] = await Promise.all([roster(club.id), organizer ? liveInvites(club.id) : []]);
   const s = club.settings;
   const open = clubIsOpen(club.opensOn);
   const openingDay = new Date(`${club.opensOn}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -35,62 +32,17 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
   return (
     <main className="status">
       <div className="topnav">
-        <Link href="/clubs">← Your clubs</Link>
+        <Link href={`/clubs/${club.id}`}>← Club feed</Link>
         <Link href="/me">Me</Link>
       </div>
       <h1>{club.name}</h1>
       {problem && <p className="problem">{problem}</p>}
-      <p className="sub">
-        {members.length === 1 ? "Just you so far." : `${members.length} people.`} {membership.plays ? "Make picks, see your portfolio, and see how everyone is doing against the S&P 500 on the board." : "The board shows how everyone is doing against the S&P 500."}
-      </p>
+      <p className="sub">{members.length === 1 ? "Just you so far." : `${members.length} people.`} Who&apos;s in, the rules, and how you show up in the club.</p>
       {!open && (
         <p className="problem">
           This club opens on {openingDay}. Until then you can look at companies and write a thesis, but picks can&apos;t be placed. At that day&apos;s market close (4 pm
           in New York) everyone&apos;s $10,000 goes into the S&amp;P 500 index fund.
         </p>
-      )}
-      <Link className="button secondary" href={`/clubs/${club.id}/board`}>
-        See the board
-      </Link>
-
-      {membership.plays && (
-        <section className="card stack">
-          <h2>Your picks and trades</h2>
-          {picks.length === 0 ? (
-            <p>
-              You start with $10,000 of pretend money in the S&amp;P 500, a basket of 500 big American companies. A pick moves some of it into one company you can
-              explain.
-            </p>
-          ) : (
-            <ul className="roster">
-              {picks.map(({ order, name }) => (
-                <li key={order.id}>
-                  <span className="who">
-                    <Link href={`/clubs/${club.id}/orders/${order.id}`}>{displayName(order.ticker, name ?? order.ticker)}</Link>
-                    <span className="tag">
-                      {order.side === "sell"
-                        ? order.status === "waiting"
-                          ? "sells at the next market close"
-                          : order.status === "filled" && order.fillDate
-                            ? `sold ${new Date(`${order.fillDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`
-                            : order.status === "cancelled"
-                              ? "sell cancelled"
-                              : "sell didn't go through"
-                        : order.status === "waiting" ? "buys at the next market close" : order.status === "filled" && order.fillDate ? `bought ${new Date(`${order.fillDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}` : order.status === "cancelled" ? "cancelled" : "didn't go through"}
-                    </span>
-                  </span>
-                  <span>{usd(order.filledAmount ?? order.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link className="button secondary" href={`/clubs/${club.id}/portfolio`}>
-            See your portfolio
-          </Link>
-          <Link className="button" href={`/clubs/${club.id}/${picks.length ? "pick" : "start"}`}>
-            {picks.length ? "Make another pick" : "Make your first pick"}
-          </Link>
-        </section>
       )}
 
       <section className="card">
