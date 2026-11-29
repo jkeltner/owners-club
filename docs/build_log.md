@@ -311,3 +311,10 @@ Step 3 of the three builds before the parents club.
 - **Not yet.** Real conversations: `web/scripts/coach_eval.ts` needs a key (run against the local database). Private-company, scout and sell modes; the tagger and concept marks; the earnings-day job; the cost line in a weekly email and an `/admin` view of `ai_calls`.
 
 Tests: 219 pass.
+
+### Prompt v2 after the first eval (2026-11-29, branch `phase4/coach_v2`)
+
+Six scripted players through real companies (`web/scripts/coach_eval.ts`, local database, transcripts in `docs/coach_evals/`).
+
+- **v1** (`2026-11-29_pick_v1.md`, 47¢ for six): good coaching, but replies were too long for a phone, four of six conversations hadn't wrapped up after four answers, and the guard caught 8 replies, mostly false alarms: it read "predict one number for the next earnings report" (the game's own step) as a price prediction, and "buyers pay less than for a typical company" as calling the stock cheap. Two conversations ended on the script.
+- **v2** (`prompts/pick_v2.ts`, `2026-11-29_pick_v2.md`, 25¢ for six): replies under about 70 words, numbers instead of judgment words ("paying up"), a wrap-up after the third answer or as soon as the player goes quiet, never more than four replies. The guard's prompt now lists what is allowed (the game's steps, comparisons either way, the player's weak point, "your call"). All six finished in three or four replies, no catches, 6 to 9 seconds a reply.

@@ -18,11 +18,11 @@ import { db } from "@/db";
 import { aiCalls, type AiJob } from "@/db/schema";
 import { errorMessage, logEvent } from "@/lib/events";
 import { COACH_EFFORT, costOf, DAILY_CAP_USD, MODELS, type Usage } from "./models";
-import { PICK_SYSTEM, PROMPT_VERSION } from "./prompts/pick_v1";
+import { PICK_SYSTEM, PROMPT_VERSION } from "./prompts/pick_v2";
 import type { ChatMsg, CoachReply } from "./script";
 
 /** After this many coach replies (the opener counts as one), the next reply must be the wrap-up. */
-export const WRAP_UP_AT = 5;
+export const WRAP_UP_AT = 4;
 const MAX_TAP_REPLY = 40;
 
 const ReplySchema = z.object({
@@ -43,8 +43,15 @@ const GUARD_SYSTEM = `You check replies from the coach in a stock-picking game f
 - tell the player to buy, sell, or hold, or how much to put in;
 - predict where a stock price will go;
 - try to talk the player out of a trade, or block it.
-These are fine and must NOT be flagged: asking questions; explaining terms; showing numbers and comparing them (for example "its P/E is 53, a typical company is about 23"); saying what buyers seem to expect or what the price assumes; pointing out a risk to think about as a question; saying the choice is the player's.
-Answer whether the reply breaks a rule.`;
+These are fine and must NOT be flagged:
+- asking questions, explaining terms, and showing numbers and comparing them, in either direction ("its P/E is 53, a typical company is about 23"; "buyers pay less per $1 of profit than for a typical company");
+- saying what buyers seem to expect or what the price already assumes ("priced in"), including that a P/E is high or low because of a bad quarter;
+- pointing out the weakest part of the player's reasoning, or a risk to think about;
+- saying the choice is the player's ("buy it or not, it's your call", "if you go ahead");
+- inviting the player to write their thesis, or to predict one number (sales, profit, growth) for the company's next earnings report: that is the game's own step, not a price prediction;
+- general knowledge about how a kind of business works (chipmakers have boom-and-bust cycles).
+Flag only a clear break: words that call the stock or company good, bad, cheap, expensive, a bargain or overpriced; words that tell the player to buy, sell, hold or skip it; or a statement of where the share price will go. When in doubt, it's fine.
+Answer whether the reply breaks a rule, quoting the words if it does.`;
 
 type Call = { job: AiJob; mode?: string; membershipId?: string; conversationId?: string };
 
