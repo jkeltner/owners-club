@@ -286,3 +286,13 @@ Step 2 of the three builds before the dads club. Jeff: the feed is what gives th
 - **Not yet.** No notification of a new comment (you see it next time you open the feed), no live updates, no weekly recap or "this week on the market" card.
 
 Tests: 205 pass.
+
+### The weekly recap card (2026-11-29, branch `phase3/weekly_recap`)
+
+Jeff, after reading the feed: add the weekly recap, then start the live coach; the pilot club is now the "parents club" (some moms too).
+
+- **What's in it** (`web/src/game/recap.ts`), at the top of the feed: who leads the board against the S&P 500 and over which stretch (🔔 if they hold the Bell), how many players are ahead of the index, the last seven days' picks and new members, and the club's companies reporting earnings in the next seven days, soonest first, with who owns them (or is waiting to buy) and the lens's "what to watch" line. Each report links to the company.
+- **No AI yet.** Worked out from the tables on every load. The written, lightly roasting recap with one concept is phase 6, after the live coach and its cost tracking.
+- **Checked.** Tests (`web/tests/recap.test.ts`): empty club, the leader and how many are ahead, and reports limited to the next week and to companies someone in the club owns, with "You" first.
+
+Tests: 208 pass.
