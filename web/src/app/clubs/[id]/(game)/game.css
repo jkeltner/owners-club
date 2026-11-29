@@ -475,3 +475,16 @@
 .game .comment-compose { margin-top: 10px; }
 .game .comment-compose input { padding: 9px 14px; font-size: 14px; }
 .game .comment-compose .send { width: 36px; height: 36px; font-size: 16px; }
+
+/* The weekly recap at the top of the feed */
+.game .recap { background: var(--ink); color: #fff; border: 0; }
+.game .recap .eyebrow { color: var(--gold); }
+.game .recap .muted { color: rgba(255, 255, 255, 0.72); }
+.game .recap p { margin: 6px 0; }
+.game .recap h3 { margin: 14px 0 4px; font-size: 16px; }
+.game .earnings-list { display: grid; gap: 6px; margin-top: 8px; }
+.game .earnings-row { display: flex; gap: 10px; align-items: center; text-decoration: none; color: #fff; background: rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 10px 12px; }
+.game .earnings-row .tick { background: #fff; color: var(--ink); font-size: 12px; min-width: 48px; }
+.game .earnings-main { flex: 1; min-width: 0; }
+.game .earnings-main small { display: block; font-size: 13px; color: rgba(255, 255, 255, 0.72); }
+.game .earnings-main .holders { color: var(--gold); font-weight: 600; }

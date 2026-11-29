@@ -8,6 +8,8 @@ import { canManageClub } from "@/clubs/access";
 import { COMMENT_MAX, feedOf, type FeedItem } from "@/game/feed";
 import { clubIsOpen } from "@/game/ledger";
 import { orderCount } from "@/game/picks";
+import { recapOf, thisWeek, type Recap } from "@/game/recap";
+import { versusMarket } from "@/lib/format";
 import { clubPath, requireMember } from "./_lib/player";
 import { Avatar, Card, Page } from "./_ui/ui";
 import { postComment, removeComment } from "./feed_actions";
@@ -31,7 +33,7 @@ export default async function Feed({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const { problem } = await searchParams;
   const { club, membership } = await requireMember(id, clubPath(id));
-  const [items, members, picks] = await Promise.all([feedOf(membership), roster(club.id), membership.plays ? orderCount(membership.id) : 0]);
+  const [items, members, picks, recap] = await Promise.all([feedOf(membership), roster(club.id), membership.plays ? orderCount(membership.id) : 0, recapOf(club.id, membership.id)]);
   const open = clubIsOpen(club.opensOn);
   const organizer = canManageClub(membership);
 
@@ -77,11 +79,75 @@ export default async function Feed({ params, searchParams }: { params: Promise<{
           </Link>
         ))}
 
+      <RecapCard recap={recap} items={items} clubId={id} me={membership.id} />
+
       {items.map((item) => (
         <Item key={`${item.kind}-${item.id}`} item={item} clubId={id} me={membership.id} />
       ))}
       {items.length === 0 && <p className="muted">Nothing here yet. When someone makes a pick, their reason shows up here for the club to argue about.</p>}
     </Page>
+  );
+}
+
+const WINDOW_WORDS = { start: "since the club opened", "3m": "over the last 3 months", "6m": "over the last 6 months", "12m": "over the last year" } as const;
+const inDays = (n: number) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const listOf = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** The week in one card: the board, the week's picks and joins, and earnings reports coming up. */
+function RecapCard({ recap, items, clubId, me }: { recap: Recap; items: FeedItem[]; clubId: string; me: string }) {
+  const nameOf = (who: { id: string; displayName: string }) => (who.id === me ? "you" : who.displayName);
+  const week = thisWeek(items);
+  const picked = week.picks;
+  const joined = week.joined.filter((w) => w.id !== me).map((w) => w.displayName);
+  const leader = recap.leader;
+  const leaderName = leader ? (leader.membershipId === me ? "You" : leader.name) : null;
+  return (
+    <Card className="recap">
+      <p className="eyebrow">This week in the club</p>
+      {leader ? (
+        <p>
+          {leader.bell ? "🔔 " : ""}
+          <b>{leaderName}</b> {leader.membershipId === me ? "lead" : "leads"} the board at <b>{versusMarket(leader.vs)}</b> against the S&amp;P 500 {WINDOW_WORDS[leader.window]}
+          {leader.bell ? ", and holds the Bell" : ""}. {recap.onBoard > 1 && `${recap.ahead} of ${recap.onBoard} players are ahead of the index.`}
+        </p>
+      ) : (
+        <p>The board fills in after the club&apos;s first market close.</p>
+      )}
+      {picked.length > 0 ? (
+        <p>
+          {picked.length === 1 ? "One new pick" : `${picked.length} new picks`} this week:{" "}
+          {listOf(picked.map((p) => `${nameOf(p.who)} picked ${p.company}`))}.
+        </p>
+      ) : (
+        <p className="muted">No new picks this week.</p>
+      )}
+      {joined.length > 0 && <p>Welcome to {listOf(joined)}, new in the club this week.</p>}
+
+      <h3>Earnings reports coming up</h3>
+      {recap.reports.length ? (
+        <>
+          <p className="muted">Every 3 months a company shows its real numbers. That&apos;s when a thesis meets the facts, so it&apos;s the week to pay attention.</p>
+          <div className="earnings-list">
+            {recap.reports.map((r) => (
+              <Link key={r.ticker} className="earnings-row" href={clubPath(clubId, `/company/${r.ticker}`)}>
+                <span className="tick">{r.ticker}</span>
+                <span className="earnings-main">
+                  <b>{r.company}</b> reports {inDays(r.daysAway)}, {dayName(r.date)}
+                  {r.confirmed ? "" : " (expected)"}
+                  {r.watch && <small>What to watch: {r.watch}</small>}
+                  <small className="holders">
+                    {listOf(r.owners)} {r.owners.length === 1 && r.owners[0] !== "You" ? "owns" : "own"} it
+                  </small>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="muted">None of the club&apos;s companies report in the next 7 days.</p>
+      )}
+    </Card>
   );
 }
 
