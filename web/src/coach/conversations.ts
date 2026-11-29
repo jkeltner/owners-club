@@ -7,7 +7,10 @@ import { sectorPlural } from "@/content";
 import { db } from "@/db";
 import { conversations, messages, type CoachState } from "@/db/schema";
 import { companyView, marketSnapshot, usualPe, type CompanyView, type MarketSnapshot } from "@/market/read";
-import { coachReply, PRIVATE_SCRIPTS, type ChatMsg, type CoachCompany, type CoachContext, type ScriptedMode } from "./script";
+import { factsFor } from "./facts";
+import { liveReply } from "./live";
+import { liveCoachOn } from "./models";
+import { coachReply, PRIVATE_SCRIPTS, type ChatMsg, type CoachCompany, type CoachContext, type CoachReply, type ScriptedMode } from "./script";
 
 export type Conversation = typeof conversations.$inferSelect;
 export type Player = { membershipId: string; name: string; experience?: string | null };
@@ -83,15 +86,34 @@ export async function readConversation(conversationId: string, membershipId: str
   return { conversation, log: rows.map((m) => ({ from: m.from, text: m.text })) };
 }
 
-async function contextFor(conversation: Conversation, player: Player): Promise<CoachContext | null> {
+/** What the coach needs for its next reply: the script's context, and for a pick the facts block the live coach reads. */
+async function contextFor(conversation: Conversation, player: Player): Promise<{ ctx: CoachContext; facts?: string } | null> {
   const base = { playerName: player.name, experience: player.experience, turn: conversation.turn };
   if (conversation.mode === "private") {
     const facts = PRIVATE_SCRIPTS[conversation.topic ?? ""];
-    return facts ? { ...base, mode: "private", marketPe: null, facts } : null;
+    return facts ? { ctx: { ...base, mode: "private", marketPe: null, facts } } : null;
   }
   if (conversation.mode !== "pick" || !conversation.ticker) return null;
   const [company, market] = await Promise.all([companyView(conversation.ticker), marketSnapshot()]);
-  return company ? { ...base, mode: "pick", marketPe: market.marketPe, company: coachCompany(company, market) } : null;
+  if (!company) return null;
+  return { ctx: { ...base, mode: "pick", marketPe: market.marketPe, company: coachCompany(company, market) }, facts: factsFor(player, company, market) };
+}
+
+/**
+ * The coach's next reply. The opener is always the script's (instant, and the
+ * same for everyone); after that, a pick conversation goes to the live coach
+ * when it's on, and the script answers whenever the live coach can't.
+ */
+async function nextReply(conversation: Conversation, player: Player, log: ChatMsg[]): Promise<CoachReply> {
+  const found = await contextFor(conversation, player);
+  if (!found) throw new Error("The coach can't find what this conversation is about");
+  const { ctx, facts } = found;
+  if (facts && conversation.turn > 0 && liveCoachOn()) {
+    const live = await liveReply({ job: "coach", mode: conversation.mode, membershipId: player.membershipId, conversationId: conversation.id }, facts, log, conversation.turn);
+    if (live) return live;
+  }
+  const lastPlayer = log.length && log[log.length - 1].from === "player" ? log[log.length - 1].text : null;
+  return coachReply(ctx, lastPlayer);
 }
 
 export type Turn = { log: ChatMsg[]; state: CoachState; done: boolean };
@@ -117,10 +139,7 @@ export async function coachTurn(conversationId: string, player: Player, input: s
 
   const owed = !conversation.done && (log.length === 0 || log[log.length - 1].from === "player");
   if (owed) {
-    const ctx = await contextFor(conversation, player);
-    if (!ctx) throw new Error("The coach can't find what this conversation is about");
-    const lastPlayer = log.length ? log[log.length - 1].text : null;
-    const reply = coachReply(ctx, lastPlayer);
+    const reply = await nextReply(conversation, player, log);
     await db.insert(messages).values(reply.bubbles.map((b, i) => ({ conversationId, seq: log.length + i, from: "coach" as const, text: b })));
     for (const b of reply.bubbles) log.push({ from: "coach", text: b });
     [conversation] = await db

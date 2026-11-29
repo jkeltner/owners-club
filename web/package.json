@@ -15,6 +15,7 @@
     "auth:generate": "auth generate --config scripts/auth.config.ts --output src/db/auth_schema.ts --yes"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-socket": "^0.2.19",
     "better-auth": "^1.7.18",

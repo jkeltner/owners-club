@@ -488,6 +488,34 @@ export const conversations = pgTable(
   (t) => [index("conversations_membership_idx").on(t.membershipId, t.mode, t.updatedAt)],
 );
 
+// One row per model call (coach, guard, tagger, recap): what it cost and how
+// long it took, from the API's own usage numbers. The dollar figure is an
+// estimate from the price table in web/src/coach/models.ts, kept per row so a
+// price change never rewrites history. The daily spend cap reads this table.
+export type AiJob = "coach" | "guard" | "tagger" | "recap";
+
+export const aiCalls = pgTable(
+  "ai_calls",
+  {
+    id: id(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    job: text("job").$type<AiJob>().notNull(),
+    mode: text("mode"), // the coach mode: "pick", ...
+    model: text("model").notNull(), // the model that answered (after any fallback)
+    membershipId: text("membership_id").references(() => memberships.id, { onDelete: "set null" }),
+    conversationId: text("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    stopReason: text("stop_reason"), // "end_turn", "refusal", "max_tokens", or "error"
+    cost: doublePrecision("cost").notNull().default(0), // US dollars, estimated
+    outcome: text("outcome"), // "ok", "guard_caught", "fallback", "error: ..."
+  },
+  (t) => [index("ai_calls_at_idx").on(t.at), index("ai_calls_conversation_idx").on(t.conversationId)],
+);
+
 export type MessageFrom = "coach" | "player";
 
 export const messages = pgTable(
