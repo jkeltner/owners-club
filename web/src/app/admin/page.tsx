@@ -1,9 +1,9 @@
 // The internal data page: what the nightly job did, and every company with its
 // computed numbers, to eyeball against a finance site. Admins only.
-import { desc, inArray, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { companies, earningsDates, financials, jobRuns, prices } from "@/db/schema";
+import { appEvents, companies, earningsDates, financials, jobRuns, prices } from "@/db/schema";
 import { bigUsd, isPeOffScale, peLabel, usd } from "@/lib/format";
 import { getSession, isAdminEmail } from "@/lib/session";
 import { computeMetrics, indexPe as sumPe, onePerCompany, peBand, type CompanyMetrics } from "@/market/metrics";
@@ -25,6 +25,8 @@ export default async function Admin() {
   }
 
   const runs = await db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(8);
+  // ✎ notes that couldn't be filed on GitHub (no GITHUB_TOKEN, or GitHub down): kept here so none are lost.
+  const unsent = await db.select().from(appEvents).where(eq(appEvents.kind, "feedback.unsent")).orderBy(desc(appEvents.at)).limit(50);
   const members = await db.select().from(companies).orderBy(companies.ticker);
   const ciks = members.map((m) => m.cik).filter((c): c is number => c != null);
   const fin = ciks.length ? await db.select().from(financials).where(inArray(financials.cik, ciks)) : [];
@@ -67,6 +69,28 @@ export default async function Admin() {
         {active.length} members · {rows.filter((r) => r.lens).length} with a lens · {priceDays} days of prices{spy ? ` · SPY ${usd(spy.close, true)} on ${spy.date}` : " · no index fund price yet"} · {activeCompanies.length} companies · {withPe.length} with a P/E
         {indexPe ? ` · market P/E ${indexPe}` : ""}
       </p>
+
+      {unsent.length > 0 && (
+        <section className="card">
+          <h2>✎ notes not filed on GitHub ({unsent.length})</h2>
+          <p className="muted small">Filing failed: {unsent[0].message}. Newest first.</p>
+          <table className="data">
+            <thead>
+              <tr><th>When</th><th>Screen</th><th>Tester</th><th>Note</th></tr>
+            </thead>
+            <tbody>
+              {unsent.map((e) => (
+                <tr key={e.id}>
+                  <td>{e.at.toISOString().replace("T", " ").slice(0, 16)}</td>
+                  <td>{e.path}</td>
+                  <td>{String(e.detail?.tester ?? "")}</td>
+                  <td>{String(e.detail?.note ?? "")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="card">
         <h2>Jobs</h2>

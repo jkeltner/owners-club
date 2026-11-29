@@ -30,7 +30,7 @@ export async function sendNote(clubId: string, path: string, text: string): Prom
     await logEvent({ level: "info", kind: "feedback.filed", message: `Note filed on issue #${issue}`, path: screen, detail: { tester, issue } });
     return { ok: true };
   } catch (err) {
-    // Kept here so nothing is lost; /admin shows it.
+    // Kept in the event log so nothing is lost; /admin lists these.
     await logEvent({ level: "error", kind: "feedback.unsent", message: errorMessage(err), path: screen, detail: { tester, note, context } });
     return { ok: true };
   }
