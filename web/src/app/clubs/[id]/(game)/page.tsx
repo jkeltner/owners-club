@@ -109,7 +109,7 @@ function RecapCard({ recap, items, clubId, me }: { recap: Recap; items: FeedItem
         <p>
           {leader.bell ? "🔔 " : ""}
           <b>{leaderName}</b> {leader.membershipId === me ? "lead" : "leads"} the board at <b>{versusMarket(leader.vs)}</b> against the S&amp;P 500 {WINDOW_WORDS[leader.window]}
-          {leader.bell ? ", and holds the Bell" : ""}. {recap.onBoard > 1 && `${recap.ahead} of ${recap.onBoard} players are ahead of the index.`}
+          {leader.bell ? ", and holds the Bell" : ""}. {recap.onBoard > 1 && `${recap.ahead} of ${recap.onBoard} players ${recap.ahead === 1 ? "is" : "are"} ahead of the index.`}
         </p>
       ) : (
         <p>The board fills in after the club&apos;s first market close.</p>
@@ -127,7 +127,7 @@ function RecapCard({ recap, items, clubId, me }: { recap: Recap; items: FeedItem
       <h3>Earnings reports coming up</h3>
       {recap.reports.length ? (
         <>
-          <p className="muted">Every 3 months a company shows its real numbers. That&apos;s when a thesis meets the facts, so it&apos;s the week to pay attention.</p>
+          <p className="muted">Every 3 months a company shows its real numbers. That&apos;s when predictions get checked, so it&apos;s the week to pay attention.</p>
           <div className="earnings-list">
             {recap.reports.map((r) => (
               <Link key={r.ticker} className="earnings-row" href={clubPath(clubId, `/company/${r.ticker}`)}>
@@ -135,7 +135,11 @@ function RecapCard({ recap, items, clubId, me }: { recap: Recap; items: FeedItem
                 <span className="earnings-main">
                   <b>{r.company}</b> reports {inDays(r.daysAway)}, {dayName(r.date)}
                   {r.confirmed ? "" : " (expected)"}
-                  {r.watch && <small>What to watch: {r.watch}</small>}
+                  {r.predictions > 0 && (
+                    <small>
+                      {r.predictions === 1 ? "1 prediction" : `${r.predictions} predictions`} in the club {r.predictions === 1 ? "gets" : "get"} checked
+                    </small>
+                  )}
                   <small className="holders">
                     {listOf(r.owners)} {r.owners.length === 1 && r.owners[0] !== "You" ? "owns" : "own"} it
                   </small>

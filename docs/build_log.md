@@ -291,8 +291,8 @@ Tests: 205 pass.
 
 Jeff, after reading the feed: add the weekly recap, then start the live coach; the pilot club is now the "parents club" (some moms too).
 
-- **What's in it** (`web/src/game/recap.ts`), at the top of the feed: who leads the board against the S&P 500 and over which stretch (🔔 if they hold the Bell), how many players are ahead of the index, the last seven days' picks and new members, and the club's companies reporting earnings in the next seven days, soonest first, with who owns them (or is waiting to buy) and the lens's "what to watch" line. Each report links to the company.
+- **What's in it** (`web/src/game/recap.ts`), at the top of the feed: who leads the board against the S&P 500 and over which stretch (🔔 if they hold the Bell), how many players are ahead of the index, the last seven days' picks and new members, and the club's companies reporting earnings in the next seven days, soonest first, with who owns them (or is waiting to buy) and how many of the club's predictions get checked. Each report links to the company.
 - **No AI yet.** Worked out from the tables on every load. The written, lightly roasting recap with one concept is phase 6, after the live coach and its cost tracking.
 - **Checked.** Tests (`web/tests/recap.test.ts`): empty club, the leader and how many are ahead, and reports limited to the next week and to companies someone in the club owns, with "You" first.
 
-Tests: 208 pass.
+Tests: 209 pass. Checked on playownersclub.com: the beta club shows Sam leading at +0.1% and his Costco pick; Costco (around Dec 10) appears from Dec 3.
