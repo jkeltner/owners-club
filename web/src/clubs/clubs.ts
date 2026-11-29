@@ -158,21 +158,35 @@ export async function removeMember(userId: string, clubId: string, membershipId:
 }
 
 /**
+ * What deleting the person would do to each of their clubs: clubs where they
+ * are the only member go with them; the rest they just leave. `blockedBy` names
+ * clubs where they are the only organizer and other people are in it, which
+ * refuses the delete. The Me page shows this before anyone confirms.
+ */
+export async function deletionPlan(userId: string) {
+  const deleted: { id: string; name: string }[] = [];
+  const left: { id: string; name: string }[] = [];
+  const blockedBy: string[] = [];
+  for (const { membership, club } of await membershipsOf(userId)) {
+    const others = await othersIn(club.id, membership.id);
+    if (!others.length) deleted.push({ id: club.id, name: club.name });
+    else {
+      left.push({ id: club.id, name: club.name });
+      if (membership.role === "organizer" && !others.some((o) => o.role === "organizer")) blockedBy.push(club.name);
+    }
+  }
+  return { deleted, left, blockedBy };
+}
+
+/**
  * Deletes the person: their sign-in, their memberships and everything under
  * them. Refused while they are the only organizer of a club other people are in.
  */
 export async function deleteAccount(userId: string) {
-  const mine = await membershipsOf(userId);
-  const alone: string[] = [];
-  for (const { membership, club } of mine) {
-    const others = await othersIn(club.id, membership.id);
-    if (!others.length) alone.push(club.id);
-    else if (membership.role === "organizer" && !others.some((o) => o.role === "organizer")) {
-      throw new Error(`${NEEDS_ORGANIZER} (${club.name})`);
-    }
-  }
+  const plan = await deletionPlan(userId);
+  if (plan.blockedBy.length) throw new Error(`${NEEDS_ORGANIZER} (${plan.blockedBy.join(", ")})`);
   await db.transaction(async (tx) => {
-    for (const clubId of alone) await tx.delete(clubs).where(eq(clubs.id, clubId));
+    for (const club of plan.deleted) await tx.delete(clubs).where(eq(clubs.id, club.id));
     await tx.delete(user).where(eq(user.id, userId));
   });
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth_client";
 
 // Where to go after signing in, remembered in this browser so the button in
@@ -30,49 +30,69 @@ export function EmailCodeForm({ next }: { next: string }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function sendTo(address: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await authClient.emailOtp.sendVerificationOtp({ email: address, type: "sign-in" });
+    setBusy(false);
+    if (res.error) {
+      setError(res.error.message ?? "We couldn't send the code. Try again in a minute.");
+      return false;
+    }
+    rememberNext(next);
+    return true;
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const res = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
-    setBusy(false);
-    if (res.error) setError(res.error.message ?? "We couldn't send the code. Try again in a minute.");
-    else {
-      rememberNext(next);
-      setSent(true);
-    }
+    if (await sendTo(email)) setSent(true);
   }
 
-  // Arriving from the email's button.
-  const tried = useRef(false);
+  // A new code to the same address, from the code step.
+  async function resend() {
+    setCode("");
+    if (await sendTo(email)) setNotice(`We sent a new code to ${email}.`);
+  }
+
+  // Arriving from the email's button. Usually a fresh page load; if the link
+  // opens in a tab already on /sign-in only the "#" changes, so listen for that too.
+  // The first thing it does is clear the "#", so running twice (React's dev mode) signs in once.
   useEffect(() => {
-    if (tried.current) return;
-    tried.current = true;
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const linkEmail = params.get("email");
-    const linkCode = params.get("code");
-    if (!linkEmail || !linkCode) return;
-    // Take them out of the address bar and the history.
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    void (async () => {
-      setEmail(linkEmail);
-      setSent(true);
-      setBusy(true);
-      const res = await authClient.signIn.emailOtp({ email: linkEmail, otp: linkCode });
-      if (res.error) {
-        setBusy(false);
-        setError("That link has been used or has run out. Send a new one.");
-        return;
-      }
-      window.location.assign(takeNext() ?? next);
-    })();
+    function fromLink() {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const linkEmail = params.get("email");
+      const linkCode = params.get("code");
+      if (!linkEmail || !linkCode) return;
+      // Take them out of the address bar and the history.
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      void (async () => {
+        setEmail(linkEmail);
+        setSent(true);
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        const res = await authClient.signIn.emailOtp({ email: linkEmail, otp: linkCode });
+        if (res.error) {
+          setBusy(false);
+          setError("That link has been used or has run out.");
+          return;
+        }
+        window.location.assign(takeNext() ?? next);
+      })();
+    }
+    fromLink();
+    window.addEventListener("hashchange", fromLink);
+    return () => window.removeEventListener("hashchange", fromLink);
   }, [next]);
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setNotice(null);
     const res = await authClient.signIn.emailOtp({ email, otp: code.trim() });
     if (res.error) {
       setBusy(false);
@@ -108,10 +128,18 @@ export function EmailCodeForm({ next }: { next: string }) {
       <button className="button" disabled={busy}>
         {busy ? "Checking…" : "Sign in"}
       </button>{" "}
-      <button type="button" className="button quiet" onClick={() => { setSent(false); setCode(""); }}>
+      <button type="button" className="button quiet" onClick={() => { setSent(false); setCode(""); setError(null); setNotice(null); }}>
         Use a different email
       </button>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error">
+          {error}{" "}
+          <button type="button" className="button quiet" onClick={resend} disabled={busy}>
+            Send a new code
+          </button>
+        </p>
+      )}
+      {notice && <p>{notice}</p>}
     </form>
   );
 }

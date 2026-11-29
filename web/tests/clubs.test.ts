@@ -4,7 +4,7 @@ import { agreements, clubs, user } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { seesDollars, viewOf } from "@/clubs/access";
 import {
-  createClub, createInvite, deleteAccount, findInvite, leaveClub, removeMember, hasAgreed, joinClub, liveInvites, makeOrganizer, membershipIn, membershipsOf,
+  createClub, createInvite, deleteAccount, deletionPlan, findInvite, leaveClub, removeMember, hasAgreed, joinClub, liveInvites, makeOrganizer, membershipIn, membershipsOf,
   recordAgreement, revokeInvite, roster, setExperience, updateProfile, updateSettings,
 } from "@/clubs/clubs";
 import { cleanSettings } from "@/clubs/settings";
@@ -133,6 +133,7 @@ describe("who sees what", () => {
     // The only organizer can't walk out on the others, or delete their account.
     await expect(leaveClub("eli", club.id)).rejects.toThrow(/organizer first/);
     await expect(deleteAccount("eli")).rejects.toThrow(/Bus Stop/);
+    expect((await deletionPlan("eli")).blockedBy).toEqual(["Bus Stop"]);
     expect(await membershipIn("eli", club.id)).not.toBeNull();
 
     // Once there's another organizer, they can.
@@ -140,8 +141,18 @@ describe("who sees what", () => {
     await leaveClub("eli", club.id);
     expect((await roster(club.id)).map((m) => m.displayName)).toEqual(["Fay"]);
 
+    // The Me page names what goes: a club Fay is alone in is deleted, one with others she just leaves.
+    const { club: solo } = await createClub("fay", { name: "Solo", displayName: "Fay", plays: true });
+    let plan = await deletionPlan("fay");
+    expect(plan.deleted.map((c) => c.name).sort()).toEqual(["Bus Stop", "Solo"]);
+    expect(plan.left).toEqual([]);
+    expect(plan.blockedBy).toEqual([]);
+    plan = await deletionPlan("gus");
+    expect(plan).toEqual({ deleted: [], left: [], blockedBy: [] });
+
     // Deleting the account takes the sign-in, the Agree record and, as the last one in, the club.
     await deleteAccount("fay");
+    expect(await db.select().from(clubs).where(eq(clubs.id, solo.id))).toHaveLength(0);
     expect(await db.select().from(user).where(eq(user.id, "fay"))).toHaveLength(0);
     expect(await db.select().from(agreements).where(eq(agreements.userId, "fay"))).toHaveLength(0);
     expect(await db.select().from(clubs).where(eq(clubs.id, club.id))).toHaveLength(0);

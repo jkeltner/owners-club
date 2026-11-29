@@ -107,3 +107,10 @@ details.confirm form { margin-top: 10px; }
 .roster li { flex-wrap: wrap; }
 label.check { display: flex; align-items: center; gap: 8px; }
 .problem { background: #fbeeea; border: 1px solid #e6c3ba; border-radius: 10px; padding: 10px 12px; }
+
+/* The ✎ button (src/app/clubs/[id]/feedback_button.tsx): on every club screen, inside or outside the game's look. */
+.fb-fab { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line, #ddd); background: #fff; color: #333; font-size: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; }
+.fb-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(22,22,29,.45); display: flex; align-items: flex-end; justify-content: center; }
+.fb-sheet { background: #fff; color: #16161d; width: 100%; max-width: 430px; border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); font: 400 16px/1.45 system-ui, sans-serif; text-align: left; }
+.fb-sheet h3 { margin: 0 0 8px; }
+.fb-sheet textarea { width: 100%; box-sizing: border-box; margin: 8px 0 12px; font: inherit; padding: 10px; border: 1px solid #ccc; border-radius: 10px; }

@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { DividendInto } from "@/db/schema";
 import type { DividendYear } from "@/game/dividends";
 import type { Money } from "@/game/picks";
+import { noRoom } from "@/game/room";
 import { usd } from "@/lib/format";
 import { snapAmount } from "@/lib/slider";
 import { tradeFee, type GameSettings } from "@/lib/rules";
@@ -27,15 +28,8 @@ export function SizeForm({ clubId, ticker, name, money, settings, dividend }: { 
   const others = money.inPicks - money.inThisCompany;
   const months = Math.round(settings.minHoldDays / 30.4);
 
-  if (money.max < 1) {
-    return (
-      <p className="notice">
-        {money.indexLeft < 1
-          ? "All of your money is already in picks, so there's nothing left in your index fund to move."
-          : `You already have ${usd(money.inThisCompany)} in ${name}, which is this club's limit for one company (${pct(settings.capAtPurchase)} of your portfolio).`}
-      </p>
-    );
-  }
+  const blocked = noRoom(money, name, settings.capAtPurchase);
+  if (blocked) return <p className="notice">{blocked}</p>;
 
   return (
     <form action={action}>

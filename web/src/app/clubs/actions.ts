@@ -9,6 +9,13 @@ import {
 import { openLateJoiner } from "@/game/fills";
 import { requireUser } from "@/lib/session";
 
+// After an action goes through, reload the club page at its plain address, so
+// a message left by an earlier refusal (?problem=) doesn't stay on screen.
+function done(clubId: string): never {
+  revalidatePath(`/clubs/${clubId}`);
+  redirect(`/clubs/${clubId}`);
+}
+
 const str = (f: FormData, key: string) => String(f.get(key) ?? "");
 // The settings form speaks in percents and days; the game stores fractions.
 const pct = (f: FormData, key: string) => (str(f, key) === "" ? undefined : Number(str(f, key)) / 100);
@@ -50,41 +57,42 @@ export async function newInvite(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
   await createInvite(me.id, clubId);
-  revalidatePath(`/clubs/${clubId}`);
+  done(clubId);
 }
 
 export async function turnOffInvite(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
   await revokeInvite(me.id, clubId, str(f, "inviteId"));
-  revalidatePath(`/clubs/${clubId}`);
+  done(clubId);
 }
 
 export async function saveSettings(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
   await updateSettings(me.id, clubId, settingsFrom(f), str(f, "name"), str(f, "opensOn"));
-  revalidatePath(`/clubs/${clubId}`);
+  done(clubId);
 }
 
 export async function promote(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
   await makeOrganizer(me.id, clubId, str(f, "membershipId"));
-  revalidatePath(`/clubs/${clubId}`);
+  done(clubId);
 }
 
 export async function saveProfile(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
   await updateProfile(str(f, "membershipId"), me.id, { displayName: str(f, "displayName"), avatar: str(f, "avatar") });
-  revalidatePath(`/clubs/${clubId}`);
+  done(clubId);
 }
 
 export async function saveExperience(f: FormData) {
   const me = await requireUser("/me");
   await setExperience(me.id, str(f, "experience"));
   revalidatePath("/me");
+  redirect("/me");
 }
 
 // These three can be refused (a club needs an organizer); the reason goes back
@@ -94,8 +102,14 @@ const reason = (err: unknown) => encodeURIComponent(err instanceof Error ? err.m
 export async function remove(f: FormData) {
   const clubId = str(f, "clubId");
   const me = await requireUser(`/clubs/${clubId}`);
-  await removeMember(me.id, clubId, str(f, "membershipId"));
-  revalidatePath(`/clubs/${clubId}`);
+  let problem = "";
+  try {
+    await removeMember(me.id, clubId, str(f, "membershipId"));
+  } catch (err) {
+    problem = reason(err);
+  }
+  if (problem) redirect(`/clubs/${clubId}?problem=${problem}`);
+  done(clubId);
 }
 
 export async function leave(f: FormData) {
@@ -113,7 +127,10 @@ export async function leave(f: FormData) {
 
 export async function deleteMe(f: FormData) {
   const me = await requireUser("/me");
-  if (str(f, "sure") !== "yes") redirect("/me");
+  // The person types their own email, so a stray click on the wrong account can't delete it.
+  if (str(f, "confirm").trim().toLowerCase() !== me.email.toLowerCase()) {
+    redirect(`/me?problem=${encodeURIComponent(`Type ${me.email} to delete this account`)}`);
+  }
   let problem = "";
   try {
     await deleteAccount(me.id);

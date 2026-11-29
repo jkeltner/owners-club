@@ -4,7 +4,8 @@ import { db, dbReady } from "@/db";
 import { appEvents, companies, conversations, orders, theses, user } from "@/db/schema";
 import { createClub, createInvite, joinClub, leaveClub, makeOrganizer } from "@/clubs/clubs";
 import { coachTurn, openConversation } from "@/coach/conversations";
-import { cancelOrder, checkThesis, clubTheses, draftFor, moneyFor, orderOf, ordersOf, PickError, placeBuy, predictionRef, saveDraft, thesisText } from "@/game/picks";
+import { cancelOrder, checkThesis, clubTheses, draftFor, moneyFor, orderOf, ordersOf, PickError, placeBuy, predictionRef, saveDraft, thesisText, type Money } from "@/game/picks";
+import { noRoom } from "@/game/room";
 import { joinParts, numberStarters, partsFromChat, startingValue, written, type Parts } from "@/game/thesis_text";
 import { DEFAULT_SETTINGS } from "@/lib/rules";
 
@@ -205,5 +206,21 @@ describe("placing a pick", () => {
     expect(await db.select().from(theses).where(eq(theses.membershipId, ana.id))).toHaveLength(0);
     expect(await db.select().from(conversations).where(and(eq(conversations.membershipId, ana.id)))).toHaveLength(0);
     expect(await clubTheses(clubId, bo.id)).toHaveLength(0);
+  });
+});
+
+describe("no room for a pick", () => {
+  const money = (over: Partial<Money>): Money => ({ portfolio: 10000, inPicks: 0, indexLeft: 10000, inThisCompany: 0, cap: 2500, max: 2500, ...over });
+  it("says nothing while there is room for at least a dollar", () => {
+    expect(noRoom(money({ max: 1 }), "Costco", 0.25)).toBeNull();
+  });
+  it("names the company, the dollars in it and the club's limit, before any writing (#31)", () => {
+    const line = noRoom(money({ inPicks: 2500, indexLeft: 7500, inThisCompany: 2500, max: 0 }), "Costco", 0.25)!;
+    expect(line).toContain("$2,500");
+    expect(line).toContain("Costco");
+    expect(line).toContain("25%");
+  });
+  it("says so when the index fund is empty", () => {
+    expect(noRoom(money({ inPicks: 10000, indexLeft: 0, max: 0 }), "Costco", 0.25)).toMatch(/nothing left in your index fund/);
   });
 });
