@@ -1,6 +1,8 @@
 // The coach, before a pick: two or three questions on the biggest hole in the
 // player's reason, then the thesis. The conversation is private to the player.
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { moneyFor } from "@/game/picks";
+import { noRoom } from "@/game/room";
 import { coachTurn, openConversation } from "@/coach/conversations";
 import { companyView } from "@/market/read";
 import { companyPath, requirePlayer } from "../../../_lib/player";
@@ -13,9 +15,11 @@ export const dynamic = "force-dynamic";
 export default async function Coach({ params }: { params: Promise<{ id: string; ticker: string }> }) {
   const { id, ticker } = await params;
   const symbol = decodeURIComponent(ticker).toUpperCase();
-  const { membership, experience } = await requirePlayer(id, companyPath(id, symbol, "/coach"));
+  const { membership, experience, club } = await requirePlayer(id, companyPath(id, symbol, "/coach"));
   const c = await companyView(symbol);
   if (!c) notFound();
+  // At the club's limit for this company: the company page says so, before any writing.
+  if (noRoom(await moneyFor(membership.id, club.settings, c.ticker), c.name, club.settings.capAtPurchase)) redirect(companyPath(id, c.ticker));
   const conversation = await openConversation(membership.id, "pick", c.ticker);
   // Brings the conversation up to date: the opening lines the first time, or
   // the reply the coach owed when the page was last closed.

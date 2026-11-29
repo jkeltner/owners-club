@@ -1,11 +1,11 @@
 ---
 name: review-feedback
-description: Review open playtest feedback (GitHub issues labeled `playtest-feedback` in jkeltner/owners-club) against the prototype and the product rules, and recommend changes. Recommends only; never edits code, commits, or closes issues. Run by a launchd job on the Mac mini every morning, or by hand with /review-feedback.
+description: Review open playtest feedback (GitHub issues labeled `playtest-feedback` in jkeltner/owners-club) against the app (the real one in `web/`, or the prototype) and the product rules, and recommend changes. Recommends only; never edits code, commits, or closes issues. Run by a launchd job on the Mac mini every morning, or by hand with /review-feedback.
 ---
 
 # Review playtest feedback
 
-You are reviewing notes that playtesters left with the ✎ button on the hosted prototype. Each tester gets one GitHub issue per day, labeled `playtest-feedback`; **each comment on the issue is one note**, headed by the screen it was written on and followed by a game-state snapshot. Your job is to read every note, understand it against the actual prototype and the product rules, and **recommend** what to do. Jeff reads the recommendations and decides. You change nothing in the app.
+You are reviewing notes that playtesters left with the ✎ button, either in the real app at playownersclub.com (`web/`; the issue body says so and the screens look like `/clubs/:id/company/COST`) or on the hosted prototype. Each tester gets one GitHub issue per day, labeled `playtest-feedback`; **each comment on the issue is one note**, headed by the screen it was written on and followed by a game-state snapshot. Your job is to read every note, understand it against the actual prototype and the product rules, and **recommend** what to do. Jeff reads the recommendations and decides. You change nothing in the app.
 
 Hard rules:
 - Do not edit, create or delete files in the repo. Do not run `git commit`, `git push`, `git checkout` or anything that changes the working tree.
@@ -28,7 +28,7 @@ Hard rules:
    - `CLAUDE.md` for the product rules the code must respect (the coach never recommends, everything is measured against the S&P 500, plain language, no casino cues). A note that asks for something these rules forbid is a Decline, and the comment should say which rule.
    - `docs/concept.md` for the game rules and deliberate decisions, and `docs/build_spec.md` for the decision log.
    - `docs/playtests/` for earlier rounds: whether the same note has come up before and what was decided.
-   - The screen the note names, under `prototype/src/` (screens, components and `club.ts`), and the content it draws on in `content/`.
+   - The screen the note names: for the real app, its route under `web/src/app/` (a screen like `/clubs/:id/portfolio` is `web/src/app/clubs/[id]/(game)/portfolio/`) and the game code in `web/src/game/`; for the prototype, `prototype/src/` (screens, components and `club.ts`). Either way, the content it draws on in `content/`.
    - `git log --oneline -20` for whether something relevant just changed, and whether the note predates the fix.
    Look for the root cause when it's a bug, and for what the tester was actually trying to do when it's confusion or a request. A note that says a word was unclear is usually about the explanation on that screen, not the word.
 

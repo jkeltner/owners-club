@@ -259,3 +259,17 @@ A "$500" sell filled as $498.08: the order was fixed in shares at Friday's close
 
 - **What changed.** A sell is now that many dollars at the next close, and the shares follow that day's price. "All of it" (or within $1 of everything) sells every share that can be sold, whatever they bring in. The sell screen, the waiting order and the filled order say which: "$300 of Costco … about 0.27 shares at the last close", or "All of your Costco". If the sellable shares are worth less than the dollars asked at the close, they all sell, with a note. Migration 0010 adds `orders.sell_all` (default false), so sells already waiting fill as dollar sells.
 - **Checked.** Tests: dollars fixed when the price falls or rises, "all of it" leaving nothing behind at a higher price, within-a-dollar, trimming to what is past the hold, and the waiting and filled orders end to end.
+
+### Dads-ready fixes and the ✎ button (2026-11-28, branch `phase3/dads_ready`)
+
+Jeff's plan (2026-11-28): three builds before the dads club, one at a time with a QA run between each: these fixes, then the basic feed, then the live coach. The dads club keeps the beta's 14-day hold, for more action sooner.
+
+- **Sign-in (#27).** "That link has been used or has run out" and "That code didn't work" now carry a "Send a new code" button that sends to the same address. A link opened in a tab already on /sign-in works too (it listens for the `#` changing). Checked locally: a wrong code, the button, then the old link refused after the new code was sent.
+- **Delete my account (#28).** The panel names the account's email, the clubs that are deleted with it (you're the only one in them) and the ones you just leave, warns if you're the only organizer somewhere, and asks you to type your email instead of ticking a box (`deletionPlan`).
+- **Old messages (#29).** Club actions that go through reload the club page at its plain address, so an earlier refusal's message disappears; "Remove" now shows its refusal the same way instead of an error page. Saving the experience answer on /me does the same.
+- **Start over (#30).** "Start this conversation over" deletes the conversations still in progress for that company, so the abandoned one can't come back after the new one leads to an order.
+- **The one-company limit (#31).** At the limit, the company page says so where "Make a pick" was ("You have $956 in Nvidia, which is this club's limit…"), and the coach and thesis pages send you back there. The size screen uses the same sentence (`web/src/game/room.ts`).
+- **The ✎ button.** On every club screen. A note goes to GitHub as a comment on the tester's issue for the day, like the prototype's, so the daily review reads it unchanged; its skill now knows the app's routes. Every note is also kept in `app_events`, so nothing is lost if GitHub can't be reached. **Waiting on Jeff:** a `GITHUB_TOKEN` in the owners-club-web Vercel project; until then notes land only in `app_events` as `feedback.unsent`.
+- **Preview database.** Not done in code: it is the Neon storage setting "create a database branch for each preview deployment" in the Vercel dashboard, which only Jeff can switch on. After that, set `MIGRATE_PREVIEW_DATABASE=1` for Preview (never before, or previews would migrate production).
+
+Tests: 199 pass (new: `tests/feedback.test.ts`, the deletion plan, start over, the limit sentence).

@@ -219,8 +219,12 @@ describe("coach conversations", () => {
     expect(after.log).toHaveLength(end.log.length);
   });
 
-  it("starts over when asked, and keeps long messages short", async () => {
+  it("starts over when asked, throws the old one away, and keeps long messages short", async () => {
+    const old = await openConversation(membershipId, "pick", "TALK");
     const fresh = await openConversation(membershipId, "pick", "TALK", true);
+    expect(fresh.id).not.toBe(old.id);
+    // The abandoned conversation is gone, so it can't come back once the new one leads to an order (#30).
+    expect(await readConversation(old.id, membershipId)).toBeNull();
     await coachTurn(fresh.id, player(), null);
     const turn = await coachTurn(fresh.id, player(), "x".repeat(2000));
     expect(turn.log[2].text).toHaveLength(MAX_MESSAGE);

@@ -35,10 +35,17 @@ const about = (mode: ScriptedMode, subject: string) =>
 /**
  * The player's conversation about this company: the one in progress if there
  * is one (a pick conversation is in progress until its thesis is attached to
- * a placed order), else a new one. `fresh` starts over.
+ * a placed order), else a new one. `fresh` starts over: the conversations
+ * still in progress about this subject are thrown away (with their messages),
+ * so the abandoned one can never come back after the new one leads to an order
+ * (issue #30).
  */
 export async function openConversation(membershipId: string, mode: ScriptedMode, subject: string, fresh = false): Promise<Conversation> {
-  if (!fresh) {
+  if (fresh) {
+    await db
+      .delete(conversations)
+      .where(and(eq(conversations.membershipId, membershipId), eq(conversations.mode, mode), about(mode, subject), isNull(conversations.thesisId)));
+  } else {
     const [existing] = await db
       .select()
       .from(conversations)

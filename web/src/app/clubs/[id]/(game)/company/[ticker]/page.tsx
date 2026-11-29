@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { sectorPlural } from "@/content";
 import { dividendChoice, dividendYear } from "@/game/dividends";
 import { holdingsOf } from "@/game/holdings";
-import { ordersOf } from "@/game/picks";
+import { moneyFor, ordersOf } from "@/game/picks";
+import { noRoom } from "@/game/room";
 import { bigUsd, isPeOffScale, peLabel, signedPct, usd } from "@/lib/format";
 import { lensValue } from "@/market/lens_values";
 import { companyView, marketSnapshot, usualPe } from "@/market/read";
@@ -30,6 +31,7 @@ export default async function Company({ params, searchParams }: { params: Promis
   const { membership, club } = await requirePlayer(id, companyPath(id, symbol));
   const [c, market, mine, mineHeld, year, into] = await Promise.all([companyView(symbol), marketSnapshot(), ordersOf(membership.id), holdingsOf(membership.id), dividendYear(symbol), dividendChoice(membership.id, symbol)]);
   if (!c) notFound();
+  const blocked = noRoom(await moneyFor(membership.id, club.settings, c.ticker), c.name, club.settings.capAtPurchase);
   const m = c.metrics;
   const l = c.lens;
   const typical = market.marketPe != null ? Math.round(market.marketPe) : null;
@@ -231,11 +233,15 @@ export default async function Company({ params, searchParams }: { params: Promis
         day.
       </p>
 
-      <div className="sticky-cta">
-        <Link className="btn btn-primary" href={companyPath(id, c.ticker, "/coach")}>
-          Make a pick
-        </Link>
-      </div>
+      {blocked ? (
+        <p className="notice">{blocked}</p>
+      ) : (
+        <div className="sticky-cta">
+          <Link className="btn btn-primary" href={companyPath(id, c.ticker, "/coach")}>
+            Make a pick
+          </Link>
+        </div>
+      )}
     </Page>
   );
 }
