@@ -9,11 +9,15 @@ import {
 import { openLateJoiner } from "@/game/fills";
 import { requireUser } from "@/lib/session";
 
+// The club page: who's in, the invite link, the rules. The club's home (/clubs/:id) is the feed.
+const clubPage = (clubId: string) => `/clubs/${clubId}/club`;
+
 // After an action goes through, reload the club page at its plain address, so
 // a message left by an earlier refusal (?problem=) doesn't stay on screen.
 function done(clubId: string): never {
+  revalidatePath(clubPage(clubId));
   revalidatePath(`/clubs/${clubId}`);
-  redirect(`/clubs/${clubId}`);
+  redirect(clubPage(clubId));
 }
 
 const str = (f: FormData, key: string) => String(f.get(key) ?? "");
@@ -55,35 +59,35 @@ export async function join(f: FormData) {
 
 export async function newInvite(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   await createInvite(me.id, clubId);
   done(clubId);
 }
 
 export async function turnOffInvite(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   await revokeInvite(me.id, clubId, str(f, "inviteId"));
   done(clubId);
 }
 
 export async function saveSettings(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   await updateSettings(me.id, clubId, settingsFrom(f), str(f, "name"), str(f, "opensOn"));
   done(clubId);
 }
 
 export async function promote(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   await makeOrganizer(me.id, clubId, str(f, "membershipId"));
   done(clubId);
 }
 
 export async function saveProfile(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   await updateProfile(str(f, "membershipId"), me.id, { displayName: str(f, "displayName"), avatar: str(f, "avatar") });
   done(clubId);
 }
@@ -101,28 +105,28 @@ const reason = (err: unknown) => encodeURIComponent(err instanceof Error ? err.m
 
 export async function remove(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
   let problem = "";
   try {
     await removeMember(me.id, clubId, str(f, "membershipId"));
   } catch (err) {
     problem = reason(err);
   }
-  if (problem) redirect(`/clubs/${clubId}?problem=${problem}`);
+  if (problem) redirect(`${clubPage(clubId)}?problem=${problem}`);
   done(clubId);
 }
 
 export async function leave(f: FormData) {
   const clubId = str(f, "clubId");
-  const me = await requireUser(`/clubs/${clubId}`);
-  if (str(f, "sure") !== "yes") redirect(`/clubs/${clubId}`);
+  const me = await requireUser(clubPage(clubId));
+  if (str(f, "sure") !== "yes") redirect(clubPage(clubId));
   let problem = "";
   try {
     await leaveClub(me.id, clubId);
   } catch (err) {
     problem = reason(err);
   }
-  redirect(problem ? `/clubs/${clubId}?problem=${problem}` : "/clubs");
+  redirect(problem ? `${clubPage(clubId)}?problem=${problem}` : "/clubs");
 }
 
 export async function deleteMe(f: FormData) {
