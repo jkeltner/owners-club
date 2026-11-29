@@ -31,8 +31,13 @@ export function costOf(model: string, u: Usage): number {
 /** Past this much spend in a day (New York time), the coach falls back to the script. */
 export const DAILY_CAP_USD = Number(process.env.AI_DAILY_CAP_USD || 10);
 
-/** How hard the coach thinks before it answers: "low" | "medium" | "high". */
-export const COACH_EFFORT = (process.env.COACH_EFFORT || "medium") as "low" | "medium" | "high";
+/**
+ * How hard the coach thinks before it answers: "low" | "medium" | "high".
+ * Low since 2026-11-29: Jeff wants speed over thinking time, and in the eval
+ * the slowest reply dropped from 6-9 seconds to 3-5 with no loss he'd notice
+ * (docs/coach_evals/2026-11-29_pick_v2_low_effort.md).
+ */
+export const COACH_EFFORT = (process.env.COACH_EFFORT || "low") as "low" | "medium" | "high";
 
 /** The live coach runs when there is a key and nobody has switched it off (COACH_LIVE=off). */
 export const liveCoachOn = () => !!process.env.ANTHROPIC_API_KEY && process.env.COACH_LIVE !== "off";

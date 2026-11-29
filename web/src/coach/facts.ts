@@ -23,11 +23,15 @@ export function factsFor(player: { name: string; experience?: string | null }, c
   const kind = c.lens ? sectorPlural(c.lens.kind) : null;
   const first = c.series[0];
   const change = first && c.price != null && c.series.length > 1 ? (c.price / first.close - 1) * 100 : null;
+  // The chart shows the last month too, and players react to it ("it dropped a lot this month").
+  const monthBack = c.priceDate ? new Date(Date.parse(c.priceDate) - 30 * 86_400_000).toISOString().slice(0, 10) : null;
+  const monthAgo = monthBack ? c.series.findLast((p) => p.date <= monthBack) : undefined;
+  const monthChange = monthAgo && c.price != null ? (c.price / monthAgo.close - 1) * 100 : null;
   const lines: string[] = [
     `Player: ${player.name}, ${EXPERIENCE[player.experience ?? "new"] ?? EXPERIENCE.new}`,
     `Company: ${c.name} (${c.ticker}), ${c.line}. Sector: ${c.sector ?? "unknown"}${c.subIndustry ? `, ${c.subIndustry}` : ""}.`,
   ];
-  if (c.price != null) lines.push(`Share price: $${c.price.toFixed(2)} at the close on ${c.priceDate}${change != null ? `, ${change >= 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)}% over the past year` : ""}.`);
+  if (c.price != null) lines.push(`Share price: $${c.price.toFixed(2)} at the close on ${c.priceDate}${change != null ? `, ${change >= 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)}% over the past year` : ""}${monthChange != null ? `; ${monthChange >= 0 ? "up" : "down"} ${Math.abs(monthChange).toFixed(1)}% over the past month` : ""}.`);
   if (m.marketCap != null) lines.push(`Market cap (what the whole company costs): ${usd(m.marketCap)}.`);
   if (m.revenueTtm != null) lines.push(`Revenue over the last four quarters: ${usd(m.revenueTtm)}${m.revenueGrowth != null ? `, ${m.revenueGrowth >= 0 ? "up" : "down"} ${round(Math.abs(m.revenueGrowth))}% on the year before` : ""}.`);
   if (m.netIncomeTtm != null)
