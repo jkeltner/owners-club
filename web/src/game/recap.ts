@@ -1,12 +1,11 @@
 // The weekly recap at the top of the feed: the board in one line, what the
 // club did this week, and which of the club's companies report earnings in
-// the next seven days (when theses get checked). Worked out from the tables
+// the next seven days (when predictions get checked). Worked out from the tables
 // on every load, no AI: the written recap (Claude, with one concept slipped
 // in) is phase 6. Percentages only, never dollars, like the board.
-import { and, asc, eq, gt, gte, inArray, lte, ne } from "drizzle-orm";
-import { lens as lensOf } from "@/content";
+import { and, asc, count, eq, gt, gte, inArray, lte, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { companies, earningsDates, lots, memberships, orders } from "@/db/schema";
+import { companies, earningsDates, lots, memberships, orders, theses } from "@/db/schema";
 import { INDEX_TICKER } from "@/lib/rules";
 import { displayName } from "@/market/names";
 import { todayInNewYork } from "@/market/read";
@@ -14,7 +13,7 @@ import { boardOf, type BoardWindow } from "./board";
 import type { FeedItem } from "./feed";
 import { daysBetween } from "./ledger";
 
-export type RecapReport = { ticker: string; company: string; date: string; daysAway: number; confirmed: boolean; owners: string[]; watch: string | null };
+export type RecapReport = { ticker: string; company: string; date: string; daysAway: number; confirmed: boolean; owners: string[]; predictions: number };
 export type Recap = {
   leader: { membershipId: string; name: string; vs: number; window: BoardWindow; bell: boolean } | null;
   ahead: number; // players ahead of the S&P 500 on that board
@@ -70,11 +69,24 @@ async function reportsAhead(clubId: string, me: string, today: string): Promise<
   if (!owners.size) return [];
 
   const dates = await db
-    .select({ ticker: earningsDates.ticker, date: earningsDates.date, status: earningsDates.status, name: companies.name, lens: companies.lens })
+    .select({ ticker: earningsDates.ticker, date: earningsDates.date, status: earningsDates.status, name: companies.name })
     .from(earningsDates)
     .innerJoin(companies, eq(companies.ticker, earningsDates.ticker))
     .where(and(inArray(earningsDates.ticker, [...owners.keys()]), gte(earningsDates.date, today), lte(earningsDates.date, plusDays(today, WEEK)), inArray(earningsDates.status, ["estimated", "confirmed"])))
     .orderBy(asc(earningsDates.date), asc(earningsDates.ticker));
+
+  // The club's predictions on each company: theses behind a pick whose order is waiting or went through.
+  const tickers = [...new Set(dates.map((d) => d.ticker))];
+  const predicted = tickers.length
+    ? await db
+        .select({ ticker: theses.ticker, n: count() })
+        .from(theses)
+        .innerJoin(orders, eq(orders.id, theses.orderId))
+        .innerJoin(memberships, eq(memberships.id, theses.membershipId))
+        .where(and(eq(memberships.clubId, clubId), eq(theses.status, "final"), eq(theses.kind, "pick"), inArray(orders.status, ["waiting", "filled"]), inArray(theses.ticker, tickers)))
+        .groupBy(theses.ticker)
+    : [];
+  const predictions = new Map(predicted.map((p) => [p.ticker, Number(p.n)]));
 
   const seen = new Set<string>();
   return dates
@@ -89,7 +101,7 @@ async function reportsAhead(clubId: string, me: string, today: string): Promise<
         daysAway: daysBetween(today, d.date),
         confirmed: d.status === "confirmed",
         owners: who.map((w) => w.name),
-        watch: (d.lens && lensOf(d.lens)?.look_first) || null,
+        predictions: predictions.get(d.ticker) ?? 0,
       };
     });
 }

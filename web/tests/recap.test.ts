@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { db, dbReady } from "@/db";
-import { companies, earningsDates, lots, orders, portfolioDays, user } from "@/db/schema";
+import { clubs, companies, earningsDates, lots, orders, portfolioDays, user } from "@/db/schema";
 import { createClub, createInvite, joinClub } from "@/clubs/clubs";
 import { recapOf } from "@/game/recap";
-import { INDEX_TICKER } from "@/lib/rules";
+import { placeBuy, saveDraft } from "@/game/picks";
+import { DEFAULT_SETTINGS, INDEX_TICKER } from "@/lib/rules";
 
 // "Now" is Monday 2026-12-07, midday in New York.
 const NOW = new Date("2026-12-07T17:00:00Z");
@@ -79,7 +81,15 @@ describe("the weekly recap", () => {
       ["RCB", 1, false, ["Cy"]],
       ["RCA", 3, true, ["You", "Ben"]],
     ]);
-    expect(reports[1]).toMatchObject({ company: "Shoe Store", watch: "Same-store sales" });
-    expect(reports[0].watch).toBeNull();
+    expect(reports[1]).toMatchObject({ company: "Shoe Store", predictions: 0 });
+  });
+
+  it("counts the club's predictions on a company that reports", async () => {
+    await db.update(clubs).set({ opensOn: "2026-11-02" }).where(eq(clubs.id, clubId));
+    await db.insert(lots).values({ membershipId: ids.ben, ticker: INDEX_TICKER, shares: 10, cost: 9000, boughtOn: "2026-12-01" });
+    await saveDraft(ids.ben, "RCA", { parts: ["People love the shoes", "More stores open next year", "Sales grew 9%"], metric: "revenue_growth", value: 8 });
+    await placeBuy({ id: ids.ben, clubId, plays: true }, DEFAULT_SETTINGS, "RCA", 300);
+    const { reports } = await recapOf(clubId, ids.ada, NOW);
+    expect(reports.find((r) => r.ticker === "RCA")?.predictions).toBe(1);
   });
 });
