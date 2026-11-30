@@ -168,13 +168,13 @@ The data itself is cheap; the right to show it to kids in an app is the hard par
 
 **What still needs a license before beta: daily closing prices.** Stock exchanges own price data, so displaying it to players is the one piece the free tiers don't cover. Fundamentals come from public filings and news links out, so neither needs a display license. Before any kid sees the app, ask Alpha Vantage for written permission under its educational access. If they say no, [Intrinio's Startup plan](https://intrinio.com/pricing) includes display rights at a published price ($333/mo for the first 6 months, then $666 and $999), and only the price adapter changes.
 
-**The adult beta goes ahead without it (Jeff, 2026-11-12).** The first run is a handful of adults playing as one private club. Alpha Vantage was emailed and hasn't replied; Jeff accepts the risk of showing prices to that club without written permission. The permission (or the Intrinio adapter) is still required before the first kids' club.
+**The adult beta goes ahead without it (Jeff, 2026-11-12).** The first run is a handful of adults playing as one private club. Alpha Vantage was emailed and hasn't replied; Jeff accepts the risk of showing prices to that club without written permission. The parents club (the adult pilot) goes ahead the same way (Jeff, 2026-11-29). The permission (or the Intrinio adapter) is still required before the first kids' club.
 
 I'm not a lawyer; the display terms need to be confirmed in writing with whichever provider we choose.
 
 ## Open technical questions
 
-- [ ] Before beta: will Alpha Vantage confirm in writing that its educational access covers showing daily prices to players? If not, is Intrinio Startup worth it, or is there a cheaper licensed price source?
+- [ ] Before the first kids' club (the adult beta and the parents club go ahead without it): will Alpha Vantage confirm in writing that its educational access covers showing daily prices to players? If not, is Intrinio Startup worth it, or is there a cheaper licensed price source?
 - [ ] Sector yardsticks: which can we compute from SEC filings (free cash flow, margins, return on equity, price-to-book, Rule of 40), and which company-reported numbers (same-store sales, subscribers, customer retention) do we skip for the alpha or source elsewhere? Each company also needs a sector tag to pick its lens.
 - [x] Dividends: settled 2026-11-21 (Dividends row in the decision log).
 - [ ] Does an AI recap that summarizes licensed news count as displaying that news?
