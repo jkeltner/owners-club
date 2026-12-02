@@ -23,6 +23,16 @@ DATE="$(date +%Y-%m-%d)"
 TO="${FEEDBACK_REVIEW_EMAIL-jkeltner@gmail.com}"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
+# Long-lived Claude sign-in for unattended runs (made with `claude setup-token`).
+# Without it, claude falls back to the interactive login, which expires.
+TOKEN_FILE="$HOME/.config/claude-headless/oauth-token"
+if [ -s "$TOKEN_FILE" ]; then
+  CLAUDE_CODE_OAUTH_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
+  export CLAUDE_CODE_OAUTH_TOKEN
+else
+  echo "No $TOKEN_FILE; using the interactive sign-in (it expires)."
+fi
+
 mkdir -p "$REPORT_DIR"
 cd "$REPO_DIR" || exit 1
 echo "[$(date -Iseconds)] review_feedback start in $REPO_DIR"

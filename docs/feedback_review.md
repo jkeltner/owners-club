@@ -17,6 +17,7 @@ The job is read-only on the repo: the runner's tool allowlist permits reading fi
 - Review a specific issue interactively: `/review-feedback` in Claude Code in the project.
 - Logs: `~/Library/Logs/owners-club/review_feedback.log`; Claude's own stderr in `review_feedback.claude.err`.
 - Turn email off by setting `FEEDBACK_REVIEW_EMAIL` to an empty string in the plist.
+- Claude signs in with a long-lived token from `~/.config/claude-headless/oauth-token` (made with `claude setup-token` on 2026-12-02; lasts about a year). Without the file it falls back to the interactive sign-in, which expires; after that the review fails with an auth error.
 
 ## Why this shape
 
